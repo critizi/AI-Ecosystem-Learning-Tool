@@ -2,7 +2,7 @@ import { useState } from "react";
 import { nodeById } from "./data/nodes";
 import NodeList from "./components/NodeList";
 import NodeDetail from "./components/NodeDetail";
-import ChainMap from "./components/ChainMap";
+import LayerStack from "./components/LayerStack";
 
 export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -23,14 +23,14 @@ export default function App() {
               onClick={() => setSelectedId(null)}
               className="sticky top-0 px-8 py-3 text-sm font-medium text-blue-400 hover:text-blue-300 border-b border-gray-800 bg-gray-950 z-10"
             >
-              ← Back to map
+              ← Back to overview
             </button>
             <div className="flex-1 overflow-y-auto">
               <NodeDetail node={selectedNode} onSelect={setSelectedId} />
             </div>
           </>
         ) : (
-          <ChainMap onSelect={setSelectedId} />
+          <LayerStack onSelect={setSelectedId} />
         )}
       </div>
     </div>

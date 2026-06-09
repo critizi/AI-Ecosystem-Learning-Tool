@@ -532,3 +532,43 @@ git commit -m "Phase 2: value-chain map with 13 stacked layers"
 ### ✅ CHECKPOINT G — Phase 2 complete
 Report. STOP. Phase 3 (relationship edges) does not start until the user
 reviews the map.
+
+---
+
+# Phase 2 revision — Stacked layer panel replaces the canvas map
+
+User feedback after reviewing Phase 2: the pan/zoom canvas reads as a sparse
+diagram, not a curriculum. Decision: the chain overview becomes a normal
+scrollable stacked panel built with plain HTML/CSS. `@xyflow/react` STAYS
+installed; it will be used for the Phase 3 relationship graph only.
+
+## Step 11 — Replace ChainMap with LayerStack (SPEC)
+
+1. Delete `src/components/ChainMap.tsx`.
+2. Create `src/components/LayerStack.tsx`:
+   - Props: `{ onSelect: (id: string) => void }`.
+   - A normally-scrolling vertical stack (no canvas, no pan, no zoom, no
+     React Flow imports). Root fills width; parent provides scrolling.
+   - A single caption line at the top, muted: "Each layer sells into the layer
+     above it. Top of the chain first."
+   - All 13 layers from `LAYERS`, ordered 13 at top to 1 at bottom. Each layer
+     is a full-width row with:
+     - Header: "L{n}" in a small badge, layer name, then the layer summary in
+       muted text on the same line or directly below.
+     - Body: the layer's nodes (from `nodes` in `src/data/nodes.ts`) as a
+       horizontally wrapping row of clickable cards. Card shows node name,
+       `type` badge, and the node's `oneLiner` clamped to two lines
+       (`line-clamp-2`). Click calls `onSelect(node.id)`. Hover state visible.
+     - Layers with no nodes render a compact row: header plus a single muted
+       "No nodes yet" line. Visibly shorter than populated rows.
+   - Distinguish rows with a subtle alternating background or a per-row left
+     accent border; keep the existing dark theme (gray-950/900 family, one
+     accent color).
+3. Update `src/App.tsx`: import and render `LayerStack` where `ChainMap` was;
+   change the back button label to "← Back to overview". No other changes.
+4. Verify (PATH prefix on every command): `npx tsc -b` exit 0,
+   `npm run validate` exit 0, `npm run dev` starts clean and serves HTTP 200.
+
+### ✅ CHECKPOINT H
+Report (standard format). STOP for manager review. Do not commit; the manager
+commits after approval.
