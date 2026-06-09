@@ -3,6 +3,10 @@ import { siliconWafers } from "./01-materials/silicon-wafers";
 import { photoresistChemicals } from "./01-materials/photoresist-chemicals";
 import { asml } from "./02-equipment/asml";
 import { waferFabEquipment } from "./02-equipment/wafer-fab-equipment";
+import { nvidia } from "./03-chip-design/nvidia";
+import { amd } from "./03-chip-design/amd";
+import { broadcom } from "./03-chip-design/broadcom";
+import { hbmMemory } from "./03-chip-design/hbm-memory";
 import { tsmc } from "./04-foundry-packaging/tsmc";
 import { constellationEnergy } from "./08-power-cooling/constellation-energy";
 import { anthropic } from "./10-model-labs/anthropic";
@@ -12,6 +16,10 @@ export const allNodes: EcosystemNode[] = [
   photoresistChemicals,
   asml,
   waferFabEquipment,
+  nvidia,
+  amd,
+  broadcom,
+  hbmMemory,
   tsmc,
   constellationEnergy,
   anthropic,
