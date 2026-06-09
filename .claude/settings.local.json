@@ -1,8 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "PowerShell(Get-ChildItem \"C:\\\\Program Files\" -Directory | Where-Object { $_.Name -match \"node\" -or $_.Name -match \"npm\" } ; Get-ChildItem \"C:\\\\Program Files \\(x86\\)\" -Directory | Where-Object { $_.Name -match \"node\" -or $_.Name -match \"npm\" })",
-      "WebSearch"
-    ]
-  }
-}
