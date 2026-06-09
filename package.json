@@ -10,6 +10,7 @@
     "validate": "tsx scripts/validate.ts"
   },
   "dependencies": {
+    "@xyflow/react": "^12.11.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "zod": "^3.25.0"

@@ -1,8 +1,10 @@
-# Phase 1 Workplan — Vertical Slice
+# Workplan — Phase 1 (complete) and Phase 2
 
-> **Who this is for.** A worker model executing Phase 1 of the project described in
-> `CLAUDE.md`. Read `CLAUDE.md` first, then follow this document **in order**.
+> **Who this is for.** A worker model executing build phases of the project described
+> in `CLAUDE.md`. Read `CLAUDE.md` first, then follow this document **in order**.
 > A manager (a stronger model) reviews your output at each checkpoint.
+> Phase 1 (Steps 0-6, Checkpoints A-E) is complete; it remains below as the contract
+> for existing files. Phase 2 starts at Step 7.
 
 ---
 
@@ -431,6 +433,102 @@ user reviews the slice, per CLAUDE.md §8.
 ## What the worker must NOT do (recap)
 
 - No curriculum content authorship, ever. No "filling in" missing fields.
-- No new dependencies, no swapping libraries, no routing library.
+- No new dependencies beyond those this plan explicitly approves, no swapping
+  libraries, no routing library.
 - No changes to `CLAUDE.md`, `WORKPLAN.md`, or VERBATIM files after creation.
 - No proceeding past a failed verification or an unanswered checkpoint.
+
+---
+
+# Phase 2 — Value-chain map
+
+Goal (CLAUDE.md §8 Phase 2): the 13 layers as an interactive map, stacked with
+layer 13 at the top and layer 1 at the bottom; clicking a node opens its detail
+view. No edges yet — relationship edges are Phase 3.
+
+Environment reminder: every PowerShell command using node/npm/npx MUST be
+prefixed with `$env:Path = "C:\Program Files\nodejs;" + $env:Path; ` (the PATH
+is stale in this environment; shell state does not persist between commands).
+
+## Step 7 — Install the graph library
+
+`@xyflow/react` is manager-approved for this phase (it is the stack named in
+CLAUDE.md §7). Install it:
+
+```powershell
+npm install @xyflow/react
+```
+
+No other new dependencies. Verify exit 0 and that package.json gained exactly
+one dependency.
+
+## Step 8 — ChainMap component (SPEC)
+
+Create `src/components/ChainMap.tsx`. Requirements:
+
+- Props: `{ onSelect: (id: string) => void }`.
+- Import `@xyflow/react/dist/style.css` in this file.
+- Render a `<ReactFlow>` canvas that fills its container. The parent container
+  in App provides the size; ChainMap's root must be `h-full w-full`.
+- **Band layout.** Render ALL 13 layers from `LAYERS` (including layers that
+  have no nodes yet) as horizontal bands. Layer 13 at the top, layer 1 at the
+  bottom: `y = (13 - layer) * BAND_HEIGHT`. Use constants, suggested
+  `BAND_HEIGHT = 120`, `BAND_WIDTH = 1280`, with a left label gutter of 260px.
+- Each band is a React Flow node of custom type `"layerBand"`: full band width,
+  non-interactive (`selectable: false`, `draggable: false`), rendered behind
+  entity nodes (`zIndex: -1`). It shows "L{n} · {name}" and the layer summary
+  (both from `LAYERS`) in the left gutter, muted text, subtle bottom border.
+  Alternate band background shades slightly so the stack reads as bands.
+- Each content node (from `nodes` in `src/data/nodes.ts`) is a React Flow node
+  of custom type `"entity"`, positioned inside its layer's band, x-positions
+  spread evenly starting right of the label gutter. It shows the node name and
+  its `type` as a small badge, styled like the sidebar items (dark card, light
+  text, accent border or hover).
+- **Click handling.** Do NOT put callbacks inside node `data`. Use the
+  `onNodeClick` prop on `<ReactFlow>`: if the clicked node's type is
+  `"entity"`, call `onSelect(node.id)`; ignore clicks on band nodes. Entity
+  React Flow node ids must be the content node ids so this works directly.
+- Define the `nodeTypes` object once at module scope (not inside the component;
+  React Flow re-renders badly otherwise).
+- Canvas behavior: `nodesDraggable={false}`, `nodesConnectable={false}`,
+  `fitView`, panning and zoom enabled. Keep the React Flow attribution visible.
+- Dark theme to match the app (near-black canvas; bands in dark grays). Add a
+  `<Background>` only if it stays subtle; otherwise omit.
+- TypeScript strict must pass. Type custom node renderers with
+  `NodeProps` from `@xyflow/react`. Keep all layout math in this file.
+
+## Step 9 — Wire into App (SPEC)
+
+Modify `src/App.tsx` only:
+
+- When `selectedId` is null, the main panel renders `<ChainMap onSelect={setSelectedId} />`
+  instead of the "Select a node" empty state. The map is the default view.
+- When a node is selected, render `NodeDetail` as today, plus a small
+  "← Back to map" button above the detail header that sets `selectedId` to null.
+- Sidebar stays unchanged and continues to work.
+
+Verify:
+
+```powershell
+npx tsc -b
+npm run validate
+npm run dev
+```
+
+Typecheck and validate must exit 0. Dev server must start clean. Describe what
+renders (map with 13 bands, 3 entity cards in layers 4, 8, 10).
+
+### ✅ CHECKPOINT F
+Report (same report format as Phase 1). STOP for manager review. Do not commit.
+
+## Step 10 — Build and commit (after manager approves Checkpoint F)
+
+```powershell
+npm run build
+git add -A
+git commit -m "Phase 2: value-chain map with 13 stacked layers"
+```
+
+### ✅ CHECKPOINT G — Phase 2 complete
+Report. STOP. Phase 3 (relationship edges) does not start until the user
+reviews the map.
