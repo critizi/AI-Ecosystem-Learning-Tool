@@ -572,3 +572,94 @@ installed; it will be used for the Phase 3 relationship graph only.
 ### ✅ CHECKPOINT H
 Report (standard format). STOP for manager review. Do not commit; the manager
 commits after approval.
+
+---
+
+# Phase 3 — Relationship graph
+
+Goal (CLAUDE.md §8 Phase 3): render `serves` / `suppliedBy` / `relationships`
+as edges so the user can trace who serves whom across the chain. This view DOES
+use `@xyflow/react` (already installed). The stacked overview from Step 11
+stays; the graph is a second view.
+
+Design decisions (binding):
+- Content nodes reference ids that are not authored yet. These render as
+  **ghost nodes**: dashed border, muted text, the raw id as label, a small
+  "not yet authored" hint, not clickable. Without ghosts the graph would be
+  three isolated cards.
+- Vertical semantics match the overview: suppliers low, customers high.
+
+Environment reminder: prefix every node/npm/npx PowerShell command with
+`$env:Path = "C:\Program Files\nodejs;" + $env:Path; `.
+
+## Step 12 — Graph data builder (SPEC)
+
+Create `src/data/graph.ts` exporting two pure functions used by the component:
+
+- `buildGraphNodes()`: returns an array of
+  `{ id: string; label: string; authored: boolean; nodeType?: EcosystemNode["type"]; layer: number }`.
+  - One entry per authored node (`layer` = its real layer, `label` = name).
+  - One entry per unique referenced-but-unauthored id found in any authored
+    node's `serves`, `suppliedBy`, or `relationships[].to`.
+  - Ghost layer inference, per referencing edge, then averaged over all
+    references and rounded, clamped to 1..13:
+    - id appears in `X.serves` → inferred `X.layer + 1`
+    - id appears in `X.suppliedBy` → inferred `X.layer - 1`
+    - relationship kind `supplies` → `X.layer + 1`; kind `depends_on` →
+      `X.layer - 1`; kinds `competes`, `partners`, `funds` → `X.layer`.
+- `buildGraphEdges()`: returns deduplicated
+  `{ id: string; source: string; target: string; kind: string }`.
+  - `X.serves` containing T → edge X→T kind `serves`.
+  - `X.suppliedBy` containing S → edge S→X kind `serves` (same semantic
+    direction: supplier points at customer).
+  - `X.relationships`: kind `supplies` → X→to as kind `serves`; other kinds
+    keep their kind, direction X→to.
+  - Dedupe on `source|target|kind`.
+
+## Step 13 — RelationGraph component and view toggle (SPEC)
+
+Create `src/components/RelationGraph.tsx`:
+
+- Props: `{ onSelect: (id: string) => void }`.
+- Imports `@xyflow/react/dist/style.css`.
+- Layout: `y = (13 - layer) * 170`. Within a layer, spread nodes horizontally
+  with even spacing (suggested 230px), sorted authored-first then by label.
+- Two custom React Flow node types, `nodeTypes` object at module scope:
+  - `"authored"`: dark card like the overview cards (name + type badge).
+    Clickable via the `onNodeClick` prop on `<ReactFlow>` (no callbacks in
+    node data), calling `onSelect(node.id)`.
+  - `"ghost"`: dashed gray border, muted id text, smaller, plus a tiny
+    "not yet authored" line. Clicks ignored.
+  - BOTH node types must render React Flow `<Handle>` components or edges
+    will not draw: a `source` handle at `Position.Top` and a `target` handle
+    at `Position.Bottom`, styled invisible. Suppliers sit lower on screen, so
+    an edge leaves the supplier's top side and enters the customer's bottom
+    side, flowing upward. (Corrected by manager after Checkpoint I: the
+    original spec had the two positions swapped, which makes every edge loop
+    around its source card.)
+- Edge styling by kind, with arrowheads (`markerEnd: MarkerType.ArrowClosed`):
+  `serves` solid blue; `competes` dashed red, no arrowhead; `depends_on`
+  dashed purple; `partners` dashed cyan, no arrowhead; `funds` dashed yellow.
+- A small fixed legend box (plain HTML overlay in a corner) mapping the five
+  colors to kind names.
+- Canvas: `fitView`, `nodesDraggable={false}`, `nodesConnectable={false}`,
+  panning and zoom enabled, attribution visible, dark background.
+
+Modify `src/App.tsx`:
+
+- Add view state: `"overview" | "graph"`, default `"overview"`, kept alongside
+  `selectedId`.
+- When no node is selected, show a slim top bar in the main panel with two
+  toggle buttons, "Overview" and "Graph" (active one visually distinct), and
+  render LayerStack or RelationGraph below it.
+- Selecting a node (from sidebar, overview, or graph) shows NodeDetail as
+  today; the back button returns to whichever view was last active, labeled
+  "← Back to overview" or "← Back to graph" accordingly.
+
+Verify (PATH prefix): `npx tsc -b` exit 0, `npm run validate` exit 0,
+`npm run dev` starts clean and serves HTTP 200; stop the server you started.
+
+### ✅ CHECKPOINT I
+Report (standard format, including a paragraph describing the rendered graph:
+how many authored nodes, how many ghosts, edge counts by kind). STOP for
+manager review. Do not commit; the manager commits after approval.
