@@ -1,0 +1,6 @@
+import type { EcosystemNode } from "../src/schema/node";
+import { tsmc } from "./04-foundry-packaging/tsmc";
+import { constellationEnergy } from "./08-power-cooling/constellation-energy";
+import { anthropic } from "./10-model-labs/anthropic";
+
+export const allNodes: EcosystemNode[] = [tsmc, constellationEnergy, anthropic];
