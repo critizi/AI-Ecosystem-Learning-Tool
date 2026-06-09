@@ -12,7 +12,7 @@ export const tsmc: EcosystemNode = {
     "TSMC fabricates advanced logic chips for fabless designers and assembles them into AI-grade packages. Customers hand over chip designs; TSMC turns them into working silicon on its N5, N3, and N2 process nodes, then bonds compute dies to HBM memory stacks using its CoWoS advanced packaging line. It is the execution layer for the entire fabless ecosystem: Nvidia, AMD, Broadcom, and Apple all depend on it for their flagship parts.",
 
   serves: ["nvidia", "amd", "broadcom", "apple"],
-  suppliedBy: ["asml", "applied-materials", "lam-research", "tokyo-electron", "silicon-wafers", "photoresist-chemicals"],
+  suppliedBy: ["asml", "wafer-fab-equipment", "silicon-wafers", "photoresist-chemicals"],
 
   keyPlayers: [
     {
