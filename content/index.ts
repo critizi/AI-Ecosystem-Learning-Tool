@@ -11,6 +11,7 @@ import { tsmc } from "./04-foundry-packaging/tsmc";
 import { samsungFoundry } from "./04-foundry-packaging/samsung-foundry";
 import { intelFoundry } from "./04-foundry-packaging/intel-foundry";
 import { advancedPackagingOsat } from "./04-foundry-packaging/advanced-packaging-osat";
+import { aiNetworking } from "./05-networking/ai-networking";
 import { constellationEnergy } from "./08-power-cooling/constellation-energy";
 import { anthropic } from "./10-model-labs/anthropic";
 
@@ -27,6 +28,7 @@ export const allNodes: EcosystemNode[] = [
   samsungFoundry,
   intelFoundry,
   advancedPackagingOsat,
+  aiNetworking,
   constellationEnergy,
   anthropic,
 ];
