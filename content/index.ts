@@ -17,6 +17,10 @@ import { dataCenters } from "./07-data-centers/data-centers";
 import { constellationEnergy } from "./08-power-cooling/constellation-energy";
 import { vistra } from "./08-power-cooling/vistra";
 import { talenEnergy } from "./08-power-cooling/talen-energy";
+import { aws } from "./09-cloud/aws";
+import { microsoft } from "./09-cloud/microsoft";
+import { googleCloud } from "./09-cloud/google-cloud";
+import { coreweave } from "./09-cloud/coreweave";
 import { anthropic } from "./10-model-labs/anthropic";
 
 export const allNodes: EcosystemNode[] = [
@@ -38,5 +42,9 @@ export const allNodes: EcosystemNode[] = [
   constellationEnergy,
   vistra,
   talenEnergy,
+  aws,
+  microsoft,
+  googleCloud,
+  coreweave,
   anthropic,
 ];
