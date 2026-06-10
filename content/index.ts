@@ -13,6 +13,7 @@ import { intelFoundry } from "./04-foundry-packaging/intel-foundry";
 import { advancedPackagingOsat } from "./04-foundry-packaging/advanced-packaging-osat";
 import { aiNetworking } from "./05-networking/ai-networking";
 import { systemsOdms } from "./06-systems-odms/systems-odms";
+import { dataCenters } from "./07-data-centers/data-centers";
 import { constellationEnergy } from "./08-power-cooling/constellation-energy";
 import { anthropic } from "./10-model-labs/anthropic";
 
@@ -31,6 +32,7 @@ export const allNodes: EcosystemNode[] = [
   advancedPackagingOsat,
   aiNetworking,
   systemsOdms,
+  dataCenters,
   constellationEnergy,
   anthropic,
 ];
