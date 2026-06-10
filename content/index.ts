@@ -25,6 +25,9 @@ import { anthropic } from "./10-model-labs/anthropic";
 import { openai } from "./10-model-labs/openai";
 import { googleDeepmind } from "./10-model-labs/google-deepmind";
 import { meta } from "./10-model-labs/meta";
+import { modelTooling } from "./11-model-tooling/model-tooling";
+import { applications } from "./12-applications/applications";
+import { capitalEndDemand } from "./13-capital/capital-end-demand";
 
 export const allNodes: EcosystemNode[] = [
   siliconWafers,
@@ -53,4 +56,7 @@ export const allNodes: EcosystemNode[] = [
   openai,
   googleDeepmind,
   meta,
+  modelTooling,
+  applications,
+  capitalEndDemand,
 ];
