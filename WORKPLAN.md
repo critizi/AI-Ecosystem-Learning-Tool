@@ -663,3 +663,134 @@ Verify (PATH prefix): `npx tsc -b` exit 0, `npm run validate` exit 0,
 Report (standard format, including a paragraph describing the rendered graph:
 how many authored nodes, how many ghosts, edge counts by kind). STOP for
 manager review. Do not commit; the manager commits after approval.
+
+---
+
+# Phase 5 — AI tutor panel
+
+Goal (CLAUDE.md §8 Phase 5): a panel that answers questions about any node via
+the Anthropic Messages API, grounded in the node content, with follow-ups and
+"quiz me on this layer." Architecture decision (manager): the API key lives in
+`.env.local` as `ANTHROPIC_API_KEY` and is injected by a Vite dev-server proxy,
+so it never reaches the browser bundle. No SDK, no backend: plain `fetch` to
+the proxied path. Phase 4 is complete; 29 nodes exist.
+
+Environment reminder: prefix every node/npm/npx PowerShell command with
+`$env:Path = "C:\Program Files\nodejs;" + $env:Path; `.
+
+## Step 14 — Proxy, API client, context builder, panel
+
+### 14a. Replace `vite.config.ts` — VERBATIM:
+
+```ts
+import { defineConfig, loadEnv } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  return {
+    plugins: [react(), tailwindcss()],
+    server: {
+      proxy: {
+        "/anthropic": {
+          target: "https://api.anthropic.com",
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/anthropic/, ""),
+          headers: {
+            "x-api-key": env.ANTHROPIC_API_KEY ?? "",
+            "anthropic-version": "2023-06-01",
+          },
+        },
+      },
+    },
+  };
+});
+```
+
+### 14b. Create `.env.example` — VERBATIM (two lines):
+
+```
+ANTHROPIC_API_KEY=sk-ant-your-key-here
+VITE_TUTOR_MODEL=claude-sonnet-4-6
+```
+
+Append `!.env.example` as a new line at the end of `.gitignore` (the existing
+`.env.*` pattern would otherwise ignore it).
+
+### 14c. Create `src/tutor/api.ts` (SPEC)
+
+- `export interface ChatMessage { role: "user" | "assistant"; content: string }`
+- `export async function askTutor(system: string, messages: ChatMessage[]): Promise<string>`
+  - POST `/anthropic/v1/messages` with JSON body:
+    `{ model, max_tokens: 1024, system, messages }` where `model` is
+    `import.meta.env.VITE_TUTOR_MODEL` falling back to `"claude-sonnet-4-6"`.
+  - `Content-Type: application/json` header. No API key here; the proxy adds it.
+  - Non-OK response: throw an `Error` whose message includes the HTTP status
+    and, for 401, the hint "check ANTHROPIC_API_KEY in .env.local".
+  - Success: return the concatenation of all `text` blocks in `content`.
+  - Type the response shape you use; no `any`.
+
+### 14d. Create `src/tutor/context.ts` (SPEC)
+
+- `export function buildSystemPrompt(node: EcosystemNode | null): string`
+  - Always include: role ("You are a tutor for an AI-compute value-chain
+    curriculum aimed at a finance analyst"), voice rules (terse, claim-first,
+    no hedging, investment-weighted), and grounding rules: answer from the
+    provided node data; cite the `asOf` date when giving figures; if something
+    is not in the data, say so explicitly rather than inventing it.
+  - If `node` is non-null: embed `JSON.stringify(node, null, 2)` plus its layer
+    name/summary from `layerInfo`, plus a "related nodes" list: for every id in
+    `serves`, `suppliedBy`, and `relationships[].to` that resolves in
+    `nodeById`, include its `name` and `oneLiner`.
+  - If `node` is null: embed a chain overview instead — for each of the 13
+    layers, the layer name plus each authored node's `name` and `oneLiner`.
+- `export function buildQuizPrompt(layer: number): string`
+  - Returns a user-message string: ask one question at a time about the given
+    layer, wait for the answer, grade it, then ask the next; escalate
+    difficulty; focus on chokepoints, economics, and who captures value.
+    Include the layer's nodes as JSON in the prompt.
+
+### 14e. Create `src/components/TutorPanel.tsx` (SPEC)
+
+- Props: `{ node: EcosystemNode | null }`.
+- Fills its column, full height, flex column: header, scrollable message list,
+  input row.
+- Header: "Tutor", a context chip showing `node?.name ?? "Whole chain"`, and a
+  clear-conversation button.
+- Conversation state: `ChatMessage[]`. When the `node` prop changes id (or
+  null-ness), reset the conversation.
+- Message list: user messages right-aligned with the accent background,
+  assistant messages left-aligned neutral; split assistant text on `\n\n` into
+  paragraphs; auto-scroll to the newest message; while waiting, show a
+  "thinking" indicator row.
+- Errors from `askTutor` render inline as a visually distinct system row (amber
+  or red text); the user's message stays in the transcript so they can retry.
+- Input: textarea, Enter sends (Shift+Enter for newline), disabled while a
+  request is in flight. Send appends the user message, calls
+  `askTutor(buildSystemPrompt(node), fullConversation)`, appends the reply.
+- A "Quiz me on this layer" button, visible only when `node` is non-null,
+  which sends `buildQuizPrompt(node.layer)` as a user message through the same
+  path.
+
+### 14f. Modify `src/App.tsx` (SPEC)
+
+- Add `tutorOpen` boolean state, default false.
+- A "Tutor" toggle button appears in BOTH header rows (the Overview/Graph
+  toggle bar, and the back-button row when a node is selected), right-aligned,
+  visually active when open.
+- When open, render a right column (~width 96, border-l, full height,
+  independent of main panel scrolling) containing
+  `<TutorPanel node={selectedNode ?? null} />`. Overview, graph, and detail
+  views keep working with the panel open.
+
+### Verification (PATH prefix on all commands)
+
+`npx tsc -b` exit 0; `npm run validate` exit 0; `npm run dev` starts; UI:
+panel toggles open from both header rows, shows the context chip, and sending
+a message WITHOUT a key configured produces the friendly inline error (this
+verifies the full request path without needing a real key). Do not commit.
+
+### ✅ CHECKPOINT J
+Report (standard format + one line per 14a-14f confirming compliance). STOP.
+The manager reviews, tests live with a real key, and commits.

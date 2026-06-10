@@ -5,3 +5,4 @@ dist
 .env.*
 *.tsbuildinfo
 .claude/settings.local.json
+!.env.example
