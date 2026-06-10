@@ -16,7 +16,7 @@ export default function LayerStack({ onSelect }: LayerStackProps) {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto">
+    <div className="h-full overflow-y-auto">
       <div className="max-w-full">
         {/* Caption */}
         <div className="px-8 py-4 text-sm text-gray-500">
