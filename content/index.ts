@@ -22,6 +22,9 @@ import { microsoft } from "./09-cloud/microsoft";
 import { googleCloud } from "./09-cloud/google-cloud";
 import { coreweave } from "./09-cloud/coreweave";
 import { anthropic } from "./10-model-labs/anthropic";
+import { openai } from "./10-model-labs/openai";
+import { googleDeepmind } from "./10-model-labs/google-deepmind";
+import { meta } from "./10-model-labs/meta";
 
 export const allNodes: EcosystemNode[] = [
   siliconWafers,
@@ -47,4 +50,7 @@ export const allNodes: EcosystemNode[] = [
   googleCloud,
   coreweave,
   anthropic,
+  openai,
+  googleDeepmind,
+  meta,
 ];
