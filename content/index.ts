@@ -15,6 +15,8 @@ import { aiNetworking } from "./05-networking/ai-networking";
 import { systemsOdms } from "./06-systems-odms/systems-odms";
 import { dataCenters } from "./07-data-centers/data-centers";
 import { constellationEnergy } from "./08-power-cooling/constellation-energy";
+import { vistra } from "./08-power-cooling/vistra";
+import { talenEnergy } from "./08-power-cooling/talen-energy";
 import { anthropic } from "./10-model-labs/anthropic";
 
 export const allNodes: EcosystemNode[] = [
@@ -34,5 +36,7 @@ export const allNodes: EcosystemNode[] = [
   systemsOdms,
   dataCenters,
   constellationEnergy,
+  vistra,
+  talenEnergy,
   anthropic,
 ];
