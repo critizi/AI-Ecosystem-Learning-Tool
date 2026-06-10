@@ -700,6 +700,7 @@ export default defineConfig(({ mode }) => {
           headers: {
             "x-api-key": env.ANTHROPIC_API_KEY ?? "",
             "anthropic-version": "2023-06-01",
+            "anthropic-dangerous-direct-browser-access": "true",
           },
         },
       },
@@ -707,6 +708,11 @@ export default defineConfig(({ mode }) => {
   };
 });
 ```
+
+(Corrected by manager after live testing: the browser's Origin header is
+forwarded by the proxy and Anthropic rejects Origin-bearing API-key requests
+unless the `anthropic-dangerous-direct-browser-access` header is set. Safe
+here: the key itself never reaches the browser.)
 
 ### 14b. Create `.env.example` — VERBATIM (two lines):
 
