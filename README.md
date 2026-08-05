@@ -1,6 +1,12 @@
 # AI Ecosystem Learning Tool
 
-An interactive, local-first curriculum for understanding the **AI compute ecosystem as a value chain** — from silicon wafers and lithography machines up through chips, data centers, power, cloud, model labs, applications, and the capital financing all of it.
+### ▶ **[Open it in your browser →](https://critizi.github.io/AI-Ecosystem-Learning-Tool/)**
+
+No install, no account, no API key. Just click.
+
+---
+
+An interactive curriculum for understanding the **AI compute ecosystem as a value chain** — from silicon wafers and lithography machines up through chips, data centers, power, cloud, model labs, applications, and the capital financing all of it.
 
 It is written for readers who already understand finance and want the industrial map: where the chokepoints are, who captures value at each step, what the economics look like, and what breaks.
 
@@ -34,7 +40,17 @@ Each layer's customer is generally the layer above it.
 | 12 | Applications | Copilots, agents, AI-native vertical software |
 | 13 | Capital & end demand | The capex cycle and financing dynamics tying it together |
 
-## Running it
+## Three ways to navigate
+
+- **Overview** — the default view. All 13 layers stacked bottom to top, node cards inside each. This is the map.
+- **Detail view** — click any node. Function, key players table, chokepoint/moat, economics, risks, current dynamics, how to track it, and sources.
+- **Relationship graph** — the `serves` / `suppliedBy` / `relationships` edges rendered as a graph, colored by edge kind, so you can trace supply and dependency across layers.
+
+Best on a desktop or laptop screen. The layout is dense by design and is not yet optimized for phones.
+
+## Running it locally
+
+You only need this if you want to edit the content or use the AI tutor. Reading the curriculum needs nothing but the link above.
 
 Requires [Node.js](https://nodejs.org/) 20 or later.
 
@@ -47,17 +63,9 @@ npm run dev
 
 Open http://localhost:5173.
 
-That is everything. The curriculum is bundled static content — no API key, no account, no backend required to read all 29 nodes.
+### The AI tutor (local only)
 
-### Three ways to navigate
-
-- **Overview** — the default view. All 13 layers stacked bottom to top, node cards inside each. This is the map.
-- **Detail view** — click any node. Function, key players table, chokepoint/moat, economics, risks, current dynamics, how to track it, and sources.
-- **Relationship graph** — the `serves` / `suppliedBy` / `relationships` edges rendered as a graph, colored by edge kind, so you can trace supply and dependency across layers.
-
-### Optional: the AI tutor panel
-
-There is a tutor panel that answers questions grounded in the node content and can quiz you on a layer. It needs an [Anthropic API key](https://console.anthropic.com/) and costs whatever your queries cost. Everything else works without it.
+Running locally unlocks a tutor panel that answers questions grounded in the node content and can quiz you on a layer. It needs your own [Anthropic API key](https://console.anthropic.com/).
 
 ```bash
 cp .env.example .env.local
@@ -70,7 +78,9 @@ ANTHROPIC_API_KEY=sk-ant-your-actual-key
 VITE_TUTOR_MODEL=claude-sonnet-4-6
 ```
 
-Restart `npm run dev`. The key is injected by the Vite dev proxy server-side and is never bundled into the browser build. `.env.local` is gitignored — do not commit it.
+Restart `npm run dev`. The key is injected by the Vite dev proxy server-side and never reaches the browser bundle. `.env.local` is gitignored — do not commit it.
+
+**The tutor is deliberately absent from the hosted site.** It reaches Anthropic through the dev-server proxy, which does not exist in a static build, and a public page has nowhere safe to hold an API key. The Tutor button is compiled out of production builds rather than merely hidden.
 
 ## How the content is organized
 
@@ -86,7 +96,7 @@ src/
   components/ LayerStack, NodeDetail, NodeList, RelationGraph, TutorPanel
   tutor/      Anthropic Messages API client
 scripts/
-  validate.ts approx. schema + reference checker
+  validate.ts schema + reference checker
 ```
 
 Every node conforms to one TypeScript interface (`src/schema/node.ts`) with fields for `chokepointMoat`, `economics`, `risks`, `currentDynamics`, `howToTrack`, `sources`, typed `relationships`, and an `asOf` verification date.
@@ -104,6 +114,8 @@ npm run build      # typecheck + production build
 
 `npm run validate` reports warnings for references to nodes that do not exist yet (currently 9 — Apple, Oracle, Tesla, Carl Zeiss SMT, the nuclear fuel cycle). Those are deliberate: they render as "ghost nodes" in the graph and mark the obvious next things to write. Warnings are fine, errors are not.
 
+Pushing to `main` rebuilds and redeploys the hosted site automatically.
+
 ## Accuracy, staleness, and scope
 
 **Content was verified as of 2026-06-09.** Every node carries an `asOf` date, and the app tags anything older than 180 days as stale. Financial figures, market shares, and the `currentDynamics` sections are point-in-time snapshots of a fast-moving sector. Treat them as a starting point and check the primary sources — each node lists them, and `howToTrack` tells you which filings and disclosures to follow.
@@ -117,6 +129,7 @@ This is an educational reference and a personal research project. **It is not in
 - Layers 5, 6, 7, 11, and 12 have one broad segment node each and deserve company-level depth.
 - The 9 ghost-node references above are unwritten.
 - A visual design pass is specified in `DESIGN_BRIEF.md` but has not been done.
+- The layout is not yet responsive for phones.
 - Live data hooks for refreshing the fast-changing fields are designed but not built.
 
 ## Project docs
@@ -127,4 +140,4 @@ This is an educational reference and a personal research project. **It is not in
 
 ## Stack
 
-Vite, React 19, TypeScript (strict), Tailwind v4, [@xyflow/react](https://reactflow.dev/) for the relationship graph, Zod for schema validation.
+Vite, React 19, TypeScript (strict), Tailwind v4, [@xyflow/react](https://reactflow.dev/) for the relationship graph, Zod for schema validation. Hosted on GitHub Pages via GitHub Actions.
