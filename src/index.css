@@ -1,1 +1,103 @@
 @import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Direction A — refined terminal.
+
+   Two accents, deliberately split by job, because the old single blue-600 was
+   doing five things at once:
+     accent (amber)  structure and data   section heads, tickers, active nav
+     link  (steel)   interactivity        chips, links, anything clickable
+   Semantic warn/ok are separate again, so a staleness warning never reads as
+   brand colour. Layer identity lives in theme/layers.ts.
+--------------------------------------------------------------------------- */
+@theme {
+  --color-ground: #0b0f14;
+  --color-raised: #131b23;
+  --color-inset: #0f151c;
+  --color-sunken: #070b0f;
+
+  --color-rule: #1f2b36;
+  --color-rule-strong: #2c3b49;
+
+  --color-ink: #e6edf3;
+  --color-ink-2: #9dacba;
+  --color-ink-3: #6a7c8d;
+
+  --color-accent: #d9a441;
+  --color-accent-hi: #f0bd63;
+  --color-link: #79a9c9;
+  --color-link-hi: #9cc4de;
+
+  --color-warn: #c4553d;
+  --color-ok: #4fb477;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-ground);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Keyboard focus must stay visible on every control. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+    color: var(--color-ink);
+  }
+
+  /* Dense reading surface; keep scrollbars from shouting. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-rule-strong) transparent;
+  }
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb {
+    background: var(--color-rule-strong);
+    border-radius: 5px;
+    border: 2px solid var(--color-ground);
+  }
+  *::-webkit-scrollbar-thumb:hover { background: #3a4b5c; }
+}
+
+@layer utilities {
+  /* Uppercase mono label used for every section head and field key. */
+  .label {
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.13em;
+    font-weight: 700;
+  }
+
+  /* Rule that trails a section heading out to the edge. */
+  .rule-after { display: flex; align-items: center; gap: 0.625rem; }
+  .rule-after::after {
+    content: "";
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--color-rule);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,4 +1,4 @@
-import { useMemo, type MouseEvent } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import {
   Handle,
   Position,
@@ -12,6 +12,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { buildGraphNodes, buildGraphEdges } from "../data/graph";
 import { nodeById } from "../data/nodes";
+import { layerColor, edgeColor } from "../theme/layers";
 
 interface RelationGraphProps {
   onSelect: (id: string) => void;
@@ -19,15 +20,29 @@ interface RelationGraphProps {
 
 type GraphNodeData = { label: string; id: string };
 
-// Custom node types
 function AuthoredNode({ data }: NodeProps<Node<GraphNodeData & Record<string, unknown>>>) {
   const node = nodeById.get(data.id);
+  const palette = node ? layerColor(node.layer) : undefined;
+  const ticker = node?.keyPlayers.find((p) => p.name === node.name)?.ticker;
+
   return (
-    <div className="px-4 py-3 rounded bg-gray-800 border border-gray-600 text-left min-w-fit">
+    <div
+      className="rounded bg-raised border border-rule border-t-2 px-3 py-2 text-left min-w-fit"
+      style={palette ? { borderTopColor: palette.fill } : undefined}
+    >
       <Handle type="source" position={Position.Top} style={{ opacity: 0 }} />
-      <div className="text-sm font-medium text-gray-100">{data.label}</div>
+      <div className="flex items-baseline gap-2">
+        <span className="text-[13px] font-semibold text-ink tracking-tight">{data.label}</span>
+        {ticker && (
+          <span className="font-mono text-[10px] font-bold text-accent tabular-nums">
+            {ticker}
+          </span>
+        )}
+      </div>
       {node && (
-        <div className="text-xs text-gray-400 mt-1">{node.type}</div>
+        <div className="label text-[9px] mt-1" style={{ color: palette?.text }}>
+          L{node.layer} &middot; {node.type}
+        </div>
       )}
       <Handle type="target" position={Position.Bottom} style={{ opacity: 0 }} />
     </div>
@@ -36,10 +51,10 @@ function AuthoredNode({ data }: NodeProps<Node<GraphNodeData & Record<string, un
 
 function GhostNode({ data }: NodeProps<Node<GraphNodeData & Record<string, unknown>>>) {
   return (
-    <div className="px-3 py-2 rounded border border-dashed border-gray-600 text-left min-w-fit">
+    <div className="rounded border border-dashed border-rule-strong px-3 py-2 text-left min-w-fit">
       <Handle type="source" position={Position.Top} style={{ opacity: 0 }} />
-      <div className="text-xs font-medium text-gray-500">{data.label}</div>
-      <div className="text-xs text-gray-700 italic">not yet authored</div>
+      <div className="text-[12px] italic text-ink-3">{data.label}</div>
+      <div className="label text-[8.5px] text-ink-3 mt-0.5 opacity-70">not yet authored</div>
       <Handle type="target" position={Position.Bottom} style={{ opacity: 0 }} />
     </div>
   );
@@ -53,9 +68,17 @@ const nodeTypes = {
 const BAND_HEIGHT = 170;
 const NODE_SPACING = 230;
 
+const EDGE_KINDS: { kind: string; label: string; dashed: boolean }[] = [
+  { kind: "serves", label: "serves", dashed: false },
+  { kind: "competes", label: "competes", dashed: true },
+  { kind: "depends_on", label: "depends on", dashed: true },
+  { kind: "partners", label: "partners", dashed: true },
+  { kind: "funds", label: "funds", dashed: true },
+];
+
 type RFNode = Node & { type: string };
 type RFEdge = Edge & {
-  style?: { stroke: string; strokeDasharray: string };
+  style?: { stroke: string; strokeDasharray: string; strokeWidth: number };
   markerEnd?: { type: MarkerType; color: string };
 };
 
@@ -99,31 +122,9 @@ export default function RelationGraph({ onSelect }: RelationGraphProps) {
     });
 
     const rfEdges: RFEdge[] = builtEdges.map((edge) => {
-      let strokeColor = "#3b82f6"; // blue for serves
-      let strokeDasharray = "0";
-      let markerEndType: MarkerType | undefined = MarkerType.ArrowClosed;
-
-      if (edge.kind === "serves") {
-        strokeColor = "#3b82f6"; // blue
-        strokeDasharray = "0";
-        markerEndType = MarkerType.ArrowClosed;
-      } else if (edge.kind === "competes") {
-        strokeColor = "#ef4444"; // red
-        strokeDasharray = "5,5";
-        markerEndType = undefined;
-      } else if (edge.kind === "depends_on") {
-        strokeColor = "#a855f7"; // purple
-        strokeDasharray = "5,5";
-        markerEndType = MarkerType.ArrowClosed;
-      } else if (edge.kind === "partners") {
-        strokeColor = "#06b6d4"; // cyan
-        strokeDasharray = "5,5";
-        markerEndType = undefined;
-      } else if (edge.kind === "funds") {
-        strokeColor = "#eab308"; // yellow
-        strokeDasharray = "5,5";
-        markerEndType = MarkerType.ArrowClosed;
-      }
+      const strokeColor = edgeColor(edge.kind);
+      const solid = edge.kind === "serves";
+      const arrowed = edge.kind !== "competes" && edge.kind !== "partners";
 
       const rfEdge: RFEdge = {
         id: edge.id,
@@ -131,12 +132,13 @@ export default function RelationGraph({ onSelect }: RelationGraphProps) {
         target: edge.target,
         style: {
           stroke: strokeColor,
-          strokeDasharray,
+          strokeDasharray: solid ? "0" : "5,5",
+          strokeWidth: 1.5,
         },
       };
 
-      if (markerEndType) {
-        rfEdge.markerEnd = { type: markerEndType, color: strokeColor };
+      if (arrowed) {
+        rfEdge.markerEnd = { type: MarkerType.ArrowClosed, color: strokeColor };
       }
 
       return rfEdge;
@@ -145,6 +147,11 @@ export default function RelationGraph({ onSelect }: RelationGraphProps) {
     return { graphNodes: rfNodes, graphEdges: rfEdges };
   }, []);
 
+  // Open on desktop, collapsed on phones where it would cover the graph.
+  const [legendOpen, setLegendOpen] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches,
+  );
+
   const handleNodeClick = (_event: MouseEvent, node: RFNode) => {
     if (node.type === "authored") {
       onSelect(node.id);
@@ -152,7 +159,7 @@ export default function RelationGraph({ onSelect }: RelationGraphProps) {
   };
 
   return (
-    <div className="w-full h-full relative">
+    <div className="w-full h-full relative bg-ground">
       <ReactFlow
         nodes={graphNodes}
         edges={graphEdges}
@@ -160,49 +167,34 @@ export default function RelationGraph({ onSelect }: RelationGraphProps) {
         onNodeClick={handleNodeClick}
         nodesDraggable={false}
         nodesConnectable={false}
+        minZoom={0.08}
         fitView
       >
-        <Background />
+        <Background color="#1f2b36" gap={22} />
 
-        {/* Legend */}
-        <div className="absolute bottom-4 right-4 bg-gray-800 border border-gray-700 rounded p-4 text-sm space-y-2 z-10">
-          <div className="font-semibold text-gray-200 mb-3">Edge kinds</div>
-          <div className="flex items-center gap-2">
-            <div
-              className="w-8 h-0.5"
-              style={{ borderBottom: "2px solid #3b82f6" }}
-            />
-            <span className="text-gray-400">serves</span>
+        {/* Legend. Collapsed by default on phones, where it would cover the graph. */}
+        <details
+          className="absolute bottom-3 right-3 z-10 rounded border border-rule bg-inset/95 backdrop-blur-sm"
+          open={legendOpen}
+          onToggle={(e) => setLegendOpen(e.currentTarget.open)}
+        >
+          <summary className="label text-[10px] text-ink-2 px-3 py-2 cursor-pointer select-none list-none">
+            Edge kinds
+          </summary>
+          <div className="px-3 pb-2.5 pt-0.5 flex flex-col gap-1.5">
+            {EDGE_KINDS.map(({ kind, label, dashed }) => (
+              <div key={kind} className="flex items-center gap-2">
+                <span
+                  className="w-7 shrink-0"
+                  style={{
+                    borderBottom: `2px ${dashed ? "dashed" : "solid"} ${edgeColor(kind)}`,
+                  }}
+                />
+                <span className="font-mono text-[11px] text-ink-3">{label}</span>
+              </div>
+            ))}
           </div>
-          <div className="flex items-center gap-2">
-            <div
-              className="w-8 h-0.5"
-              style={{ borderBottom: "2px dashed #ef4444" }}
-            />
-            <span className="text-gray-400">competes</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div
-              className="w-8 h-0.5"
-              style={{ borderBottom: "2px dashed #a855f7" }}
-            />
-            <span className="text-gray-400">depends_on</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div
-              className="w-8 h-0.5"
-              style={{ borderBottom: "2px dashed #06b6d4" }}
-            />
-            <span className="text-gray-400">partners</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div
-              className="w-8 h-0.5"
-              style={{ borderBottom: "2px dashed #eab308" }}
-            />
-            <span className="text-gray-400">funds</span>
-          </div>
-        </div>
+        </details>
       </ReactFlow>
     </div>
   );
