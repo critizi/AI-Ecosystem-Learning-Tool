@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import type { EcosystemNode, Relationship } from "../schema/node";
 import { layerInfo } from "../schema/layers";
 import { nodeById } from "../data/nodes";
+import { layerColor, edgeColor } from "../theme/layers";
 
 interface NodeDetailProps {
   node: EcosystemNode;
@@ -16,256 +18,319 @@ function isStale(asOfString: string): boolean {
 
 function formatDate(dateString: string): string {
   const date = new Date(dateString);
-  return date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+  return date.toLocaleDateString("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "UTC",
+  });
 }
 
 function ChipLink({ id, onSelect }: { id: string; onSelect: (id: string) => void }) {
   const node = nodeById.get(id);
+
+  // Resolved reference: clickable, in the interactive colour.
   if (node) {
     return (
       <button
         onClick={() => onSelect(id)}
-        className="inline-block px-2 py-1 mr-2 mb-2 rounded bg-blue-600 text-white text-sm hover:bg-blue-500 cursor-pointer"
+        className="inline-flex items-center rounded px-2.5 py-1.5 text-[12.5px] font-medium text-link border transition-colors hover:text-link-hi"
+        style={{ borderColor: "#79a9c959", backgroundColor: "#79a9c920" }}
       >
         {node.name}
       </button>
     );
   }
+
+  // Ghost reference: not yet authored. Dashed and italic so it never reads as
+  // a disabled button.
   return (
-    <span className="inline-block px-2 py-1 mr-2 mb-2 rounded bg-gray-700 text-gray-400 text-sm">
+    <span className="inline-flex items-center rounded px-2.5 py-1.5 text-[12.5px] italic text-ink-3 border border-dashed border-rule-strong">
       {id}
     </span>
   );
 }
 
 function RelationshipKindBadge({ kind }: { kind: Relationship["kind"] }) {
-  const colors: Record<Relationship["kind"], string> = {
-    supplies: "bg-green-700",
-    competes: "bg-red-700",
-    funds: "bg-yellow-700",
-    depends_on: "bg-purple-700",
-    partners: "bg-cyan-700",
-  };
+  const c = edgeColor(kind);
   return (
-    <span className={`inline-block px-2 py-1 rounded text-xs text-white ${colors[kind]}`}>
+    <span
+      className="label inline-block text-[9.5px] px-1.5 py-0.5 rounded-sm border whitespace-nowrap"
+      style={{ color: c, borderColor: c + "59", backgroundColor: c + "1f" }}
+    >
       {kind.replace("_", " ")}
     </span>
   );
 }
 
+function Section({
+  title,
+  tag,
+  children,
+}: {
+  title: string;
+  tag?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="mb-7">
+      <h2 className="rule-after label text-[11px] text-accent mb-2.5">
+        <span>{title}</span>
+        {tag}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function Prose({ text }: { text: string }) {
+  return (
+    <div className="max-w-[68ch] space-y-3">
+      {text.split("\n\n").map((para, idx) => (
+        <p key={idx} className="text-[14.5px] leading-relaxed text-ink-2">
+          {para}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function LinkList({ links }: { links: { label: string; url: string }[] }) {
+  return (
+    <ul className="space-y-2">
+      {links.map((link, idx) => (
+        <li key={idx}>
+          <a
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[13px] text-link hover:text-link-hi underline underline-offset-2 decoration-rule-strong hover:decoration-link"
+          >
+            {link.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function NodeDetail({ node, onSelect }: NodeDetailProps) {
   const layer = layerInfo(node.layer);
-  const isNodeStale = isStale(node.asOf);
-
-  // Split multi-paragraph text by \n\n
-  const splitParagraphs = (text: string) => text.split("\n\n");
+  const palette = layerColor(node.layer);
+  const nodeStale = isStale(node.asOf);
+  const ticker = node.keyPlayers.find((p) => p.name === node.name)?.ticker;
 
   return (
-    <div className="p-8 max-w-4xl">
-      {/* 1. Header: name, layer badge, type, oneLiner */}
-      <div className="mb-6">
-        <h1 className="text-4xl font-bold text-white mb-2">{node.name}</h1>
-        <div className="flex items-center gap-3 mb-3">
-          <span className="px-3 py-1 rounded bg-gray-800 text-sm text-gray-300">
-            L{node.layer} · {layer.name}
+    <article className="flex min-h-full">
+      {/* Layer rail: position in the chain, visible the whole way down. */}
+      <div
+        className="w-[3px] shrink-0"
+        style={{ backgroundColor: palette.fill }}
+        aria-hidden="true"
+      />
+
+      <div className="flex-1 min-w-0 px-4 md:px-8 py-6 md:py-7 max-w-5xl">
+        {/* Header */}
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mb-3">
+          <span className="label text-[10.5px]" style={{ color: palette.text }}>
+            L{node.layer} &middot; {layer.name}
           </span>
-          <span className="px-3 py-1 rounded bg-gray-700 text-sm text-gray-300">
+          <span className="label text-[9px] text-ink-3 border border-rule-strong rounded-sm px-1.5 py-px">
             {node.type}
           </span>
         </div>
-        <p className="text-lg text-gray-300 italic">{node.oneLiner}</p>
-      </div>
 
-      {/* 2. asOf date with stale tag if > 180 days */}
-      <div className="mb-6 text-right">
-        <span className="text-sm text-gray-400">
-          Last reviewed: {formatDate(node.asOf)}
-          {isNodeStale && (
-            <span className="ml-2 inline-block px-2 py-1 rounded bg-amber-900 text-amber-200 text-xs">
-              stale — review
+        <h1 className="text-[28px] md:text-[34px] font-semibold text-white leading-[1.06] tracking-tight text-balance mb-2.5">
+          {node.name}
+        </h1>
+
+        <p className="text-[15px] md:text-base leading-normal text-ink-2 max-w-[60ch] mb-4">
+          {node.oneLiner}
+        </p>
+
+        {/* Meta bar */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 border-y border-rule mb-6">
+          {ticker && (
+            <>
+              <span className="label text-[10px] text-ink-3">Ticker</span>
+              <span className="font-mono text-[12.5px] font-bold text-accent tabular-nums">
+                {ticker}
+              </span>
+            </>
+          )}
+          <span className="label text-[10px] text-ink-3">Reviewed</span>
+          <span className="font-mono text-[12px] text-ink-2 tabular-nums">
+            {formatDate(node.asOf)}
+          </span>
+          {nodeStale && (
+            <span
+              className="label text-[9.5px] px-1.5 py-0.5 rounded-sm border"
+              style={{ color: "#c4553d", borderColor: "#c4553d73", backgroundColor: "#c4553d1f" }}
+            >
+              stale &middot; review
             </span>
           )}
-        </span>
-      </div>
-
-      {/* 3. Function */}
-      <section className="mb-8">
-        <h2 className="text-xl font-semibold text-white mb-3">Function</h2>
-        <div className="space-y-3 text-gray-300">
-          {splitParagraphs(node.function).map((para, idx) => (
-            <p key={idx}>{para}</p>
-          ))}
-        </div>
-      </section>
-
-      {/* 4. Serves / Supplied by */}
-      <section className="mb-8">
-        <h3 className="text-lg font-semibold text-white mb-3">Serves</h3>
-        <div className="mb-4">
-          {node.serves.length > 0 ? (
-            node.serves.map((id) => (
-              <ChipLink key={id} id={id} onSelect={onSelect} />
-            ))
-          ) : (
-            <p className="text-gray-400 text-sm">None</p>
-          )}
         </div>
 
-        <h3 className="text-lg font-semibold text-white mb-3">Supplied by</h3>
-        <div>
-          {node.suppliedBy.length > 0 ? (
-            node.suppliedBy.map((id) => (
-              <ChipLink key={id} id={id} onSelect={onSelect} />
-            ))
-          ) : (
-            <p className="text-gray-400 text-sm">None</p>
-          )}
-        </div>
-      </section>
+        <Section title="Function">
+          <Prose text={node.function} />
+        </Section>
 
-      {/* 5. Key players table */}
-      {node.keyPlayers.length > 0 && (
-        <section className="mb-8">
-          <h2 className="text-xl font-semibold text-white mb-3">Key players</h2>
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-gray-700">
-                <th className="text-left py-2 px-2 text-gray-400 font-semibold">Name</th>
-                <th className="text-left py-2 px-2 text-gray-400 font-semibold">Ticker</th>
-                <th className="text-left py-2 px-2 text-gray-400 font-semibold">Role</th>
-                <th className="text-left py-2 px-2 text-gray-400 font-semibold">Position</th>
-              </tr>
-            </thead>
-            <tbody>
-              {node.keyPlayers.map((player, idx) => (
-                <tr key={idx} className="border-b border-gray-800 hover:bg-gray-800">
-                  <td className="py-2 px-2 text-gray-200">{player.name}</td>
-                  <td className="py-2 px-2 text-gray-400">{player.ticker || "·"}</td>
-                  <td className="py-2 px-2 text-gray-300">{player.role}</td>
-                  <td className="py-2 px-2 text-gray-400">{player.position || "·"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
-
-      {/* 6a. Chokepoint / moat */}
-      <section className="mb-8">
-        <h2 className="text-xl font-semibold text-white mb-3">Chokepoint / moat</h2>
-        <div className="space-y-3 text-gray-300">
-          {splitParagraphs(node.chokepointMoat).map((para, idx) => (
-            <p key={idx}>{para}</p>
-          ))}
-        </div>
-      </section>
-
-      {/* 6b. Economics */}
-      <section className="mb-8">
-        <h2 className="text-xl font-semibold text-white mb-3">Economics</h2>
-        <div className="space-y-3 text-gray-300">
-          {splitParagraphs(node.economics).map((para, idx) => (
-            <p key={idx}>{para}</p>
-          ))}
-        </div>
-      </section>
-
-      {/* 6c. Risks */}
-      <section className="mb-8">
-        <h2 className="text-xl font-semibold text-white mb-3">Risks</h2>
-        <div className="space-y-3 text-gray-300">
-          {splitParagraphs(node.risks).map((para, idx) => (
-            <p key={idx}>{para}</p>
-          ))}
-        </div>
-      </section>
-
-      {/* 6d. Current dynamics with "refresh-prone" tag */}
-      <section className="mb-8">
-        <div className="flex items-center gap-2 mb-3">
-          <h2 className="text-xl font-semibold text-white">Current dynamics</h2>
-          <span className="px-2 py-0.5 rounded text-xs bg-amber-900 text-amber-200">
-            refresh-prone
-          </span>
-        </div>
-        <div className="space-y-3 text-gray-300">
-          {splitParagraphs(node.currentDynamics).map((para, idx) => (
-            <p key={idx}>{para}</p>
-          ))}
-        </div>
-      </section>
-
-      {/* 7. How to track */}
-      <section className="mb-8">
-        <h2 className="text-xl font-semibold text-white mb-3">How to track</h2>
-        <ul className="space-y-2 text-gray-300">
-          {node.howToTrack.map((item, idx) => (
-            <li key={idx} className="flex gap-2">
-              <span className="text-blue-400">•</span>
-              <span>{item}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* 8. Learn more and Sources */}
-      <div className="grid grid-cols-2 gap-8 mb-8">
-        <section>
-          <h2 className="text-xl font-semibold text-white mb-3">Learn more</h2>
-          <ul className="space-y-2">
-            {node.learnMore.map((link, idx) => (
-              <li key={idx}>
-                <a
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-400 hover:text-blue-300 underline text-sm"
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-xl font-semibold text-white mb-3">Sources</h2>
-          <ul className="space-y-2">
-            {node.sources.map((link, idx) => (
-              <li key={idx}>
-                <a
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-400 hover:text-blue-300 underline text-sm"
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-
-      {/* 9. Relationships */}
-      {node.relationships.length > 0 && (
-        <section className="mb-8">
-          <h2 className="text-xl font-semibold text-white mb-3">Relationships</h2>
-          <div className="space-y-3">
-            {node.relationships.map((rel, idx) => (
-              <div key={idx} className="flex items-start gap-3">
-                <div className="pt-1">
-                  <RelationshipKindBadge kind={rel.kind} />
-                </div>
-                <div className="flex-1">
-                  <ChipLink id={rel.to} onSelect={onSelect} />
-                  {rel.note && <p className="text-sm text-gray-400 mt-1">{rel.note}</p>}
-                </div>
-              </div>
-            ))}
+        <Section title="Position in the chain">
+          <p className="label text-[10px] text-ink-3 mb-2">Serves</p>
+          <div className="flex flex-wrap gap-1.5 mb-4">
+            {node.serves.length > 0 ? (
+              node.serves.map((id) => <ChipLink key={id} id={id} onSelect={onSelect} />)
+            ) : (
+              <span className="text-[13px] text-ink-3">None recorded</span>
+            )}
           </div>
-        </section>
-      )}
-    </div>
+
+          <p className="label text-[10px] text-ink-3 mb-2">Supplied by</p>
+          <div className="flex flex-wrap gap-1.5">
+            {node.suppliedBy.length > 0 ? (
+              node.suppliedBy.map((id) => <ChipLink key={id} id={id} onSelect={onSelect} />)
+            ) : (
+              <span className="text-[13px] text-ink-3">None recorded</span>
+            )}
+          </div>
+        </Section>
+
+        {node.keyPlayers.length > 0 && (
+          <Section title="Key players">
+            {/* Desktop: a real table. */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full border-collapse text-[13px]">
+                <thead>
+                  <tr className="border-b border-rule-strong">
+                    <th className="label text-[9.5px] text-ink-3 text-left py-2 pr-3">Name</th>
+                    <th className="label text-[9.5px] text-ink-3 text-left py-2 pr-3">Ticker</th>
+                    <th className="label text-[9.5px] text-ink-3 text-left py-2 pr-3">Role</th>
+                    <th className="label text-[9.5px] text-ink-3 text-left py-2">Position</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {node.keyPlayers.map((player, idx) => (
+                    <tr key={idx} className="border-b border-rule hover:bg-raised transition-colors">
+                      <td className="py-2.5 pr-3 text-ink font-medium align-top whitespace-nowrap">
+                        {player.name}
+                      </td>
+                      <td className="py-2.5 pr-3 align-top">
+                        {player.ticker ? (
+                          <span className="font-mono text-[11.5px] font-bold text-accent tabular-nums">
+                            {player.ticker}
+                          </span>
+                        ) : (
+                          <span className="text-ink-3">&ndash;</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 pr-3 text-ink-2 align-top">{player.role}</td>
+                      <td className="py-2.5 text-ink-2 align-top">
+                        {player.position || <span className="text-ink-3">&ndash;</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Phones: four columns cannot survive, so each player is a record. */}
+            <div className="md:hidden flex flex-col gap-2.5">
+              {node.keyPlayers.map((player, idx) => (
+                <div key={idx} className="rounded border border-rule bg-raised px-3 py-2.5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-[13.5px] font-semibold text-ink">{player.name}</span>
+                    {player.ticker && (
+                      <span className="font-mono text-[10.5px] font-bold text-accent tabular-nums shrink-0">
+                        {player.ticker}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[12.5px] leading-snug text-ink-2 mt-1.5">{player.role}</p>
+                  {player.position && (
+                    <>
+                      <p className="label text-[9px] text-ink-3 mt-2.5 mb-0.5">Position</p>
+                      <p className="text-[12.5px] leading-snug text-ink-2">{player.position}</p>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+          </Section>
+        )}
+
+        <Section title="Chokepoint / moat">
+          <Prose text={node.chokepointMoat} />
+        </Section>
+
+        <Section title="Economics">
+          <Prose text={node.economics} />
+        </Section>
+
+        <Section title="Risks">
+          <Prose text={node.risks} />
+        </Section>
+
+        <Section
+          title="Current dynamics"
+          tag={
+            <span
+              className="label text-[9px] px-1.5 py-0.5 rounded-sm border"
+              style={{ color: "#c4553d", borderColor: "#c4553d59", backgroundColor: "#c4553d1a" }}
+            >
+              refresh-prone
+            </span>
+          }
+        >
+          <Prose text={node.currentDynamics} />
+        </Section>
+
+        <Section title="How to track">
+          <ul className="space-y-2 max-w-[68ch]">
+            {node.howToTrack.map((item, idx) => (
+              <li key={idx} className="flex gap-2.5 text-[14px] leading-relaxed text-ink-2">
+                <span
+                  className="mt-[9px] h-px w-2.5 shrink-0"
+                  style={{ backgroundColor: palette.fill }}
+                  aria-hidden="true"
+                />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 mb-7">
+          <Section title="Learn more">
+            <LinkList links={node.learnMore} />
+          </Section>
+          <Section title="Sources">
+            <LinkList links={node.sources} />
+          </Section>
+        </div>
+
+        {node.relationships.length > 0 && (
+          <Section title="Relationships">
+            <div className="flex flex-col gap-3">
+              {node.relationships.map((rel, idx) => (
+                <div key={idx} className="flex flex-wrap items-start gap-2.5">
+                  <div className="pt-1.5">
+                    <RelationshipKindBadge kind={rel.kind} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <ChipLink id={rel.to} onSelect={onSelect} />
+                    {rel.note && (
+                      <p className="text-[12.5px] leading-snug text-ink-3 mt-1.5 max-w-[64ch]">
+                        {rel.note}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Section>
+        )}
+      </div>
+    </article>
   );
 }

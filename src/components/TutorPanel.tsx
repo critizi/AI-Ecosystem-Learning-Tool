@@ -6,13 +6,15 @@ import { buildSystemPrompt, buildQuizPrompt } from "../tutor/context";
 
 interface TutorPanelProps {
   node: EcosystemNode | null;
+  /** Present when the panel is an overlay (phones) and needs dismissing. */
+  onClose?: () => void;
 }
 
 interface PanelMessage extends ChatMessage {
   displayContent?: string;
 }
 
-export default function TutorPanel({ node }: TutorPanelProps) {
+export default function TutorPanel({ node, onClose }: TutorPanelProps) {
   const [messages, setMessages] = useState<PanelMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -38,10 +40,7 @@ export default function TutorPanel({ node }: TutorPanelProps) {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const sendMessage = async (
-    apiContent: string,
-    displayContent?: string
-  ) => {
+  const sendMessage = async (apiContent: string, displayContent?: string) => {
     const ctx = node?.id ?? null;
     const userMessage: PanelMessage = {
       role: "user",
@@ -62,10 +61,7 @@ export default function TutorPanel({ node }: TutorPanelProps) {
 
       if (ctx !== contextRef.current) return;
 
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: reply },
-      ]);
+      setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
     } catch (err) {
       if (ctx !== contextRef.current) return;
 
@@ -102,67 +98,76 @@ export default function TutorPanel({ node }: TutorPanelProps) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-gray-900 border-l border-gray-800">
+    <div className="flex flex-col h-full bg-inset border-l border-rule">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800 flex-shrink-0">
-        <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-white">Tutor</h3>
-          <span className="px-2 py-1 rounded text-xs bg-gray-800 text-gray-300">
-            {node ? node.name : "Whole chain"}
-          </span>
+      <div className="flex items-center gap-2 px-4 h-14 shrink-0 border-b border-rule">
+        <span className="label text-[11px] text-accent">Tutor</span>
+        <span className="text-[11.5px] text-ink-3 truncate">
+          {node ? node.name : "Whole chain"}
+        </span>
+        <div className="ml-auto flex items-center gap-1">
+          <button
+            onClick={clearConversation}
+            className="label text-[9.5px] text-ink-3 hover:text-ink px-2 py-1.5 rounded transition-colors"
+          >
+            Clear
+          </button>
+          {onClose && (
+            <button
+              onClick={onClose}
+              aria-label="Close tutor"
+              className="text-ink-3 hover:text-ink text-lg leading-none px-2 py-1"
+            >
+              &times;
+            </button>
+          )}
         </div>
-        <button
-          onClick={clearConversation}
-          className="text-xs text-gray-400 hover:text-gray-200 transition-colors"
-        >
-          Clear
-        </button>
       </div>
 
       {/* Message list */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+      <div className="flex-1 overflow-y-auto px-4 py-3 flex flex-col gap-3">
         {messages.length === 0 && !error && (
-          <div className="text-center text-gray-400 text-sm py-8">
-            Ask me anything about {node ? node.name : "the value chain"}.
-          </div>
+          <p className="text-center text-[13px] text-ink-3 py-10 px-4 leading-relaxed">
+            Ask anything about {node ? node.name : "the value chain"}. Answers are
+            grounded in this node&rsquo;s content.
+          </p>
         )}
 
         {messages.map((msg, idx) => (
           <div
             key={idx}
-            className={`flex ${
-              msg.role === "user" ? "justify-end" : "justify-start"
-            }`}
+            className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
-              className={`max-w-xs px-3 py-2 rounded text-sm ${
+              className={`max-w-[85%] px-3 py-2 rounded text-[13px] leading-relaxed ${
                 msg.role === "user"
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-800 text-gray-100"
+                  ? "bg-raised text-ink border border-rule-strong"
+                  : "bg-raised text-ink-2 border border-rule"
               }`}
             >
-              {(msg.displayContent ?? msg.content)
-                .split("\n\n")
-                .map((para, pidx) => (
-                  <p key={pidx} className={pidx > 0 ? "mt-2" : ""}>
-                    {para}
-                  </p>
-                ))}
+              {(msg.displayContent ?? msg.content).split("\n\n").map((para, pidx) => (
+                <p key={pidx} className={pidx > 0 ? "mt-2" : ""}>
+                  {para}
+                </p>
+              ))}
             </div>
           </div>
         ))}
 
         {loading && (
           <div className="flex justify-start">
-            <div className="px-3 py-2 rounded text-sm bg-gray-800 text-gray-400">
-              Thinking...
+            <div className="px-3 py-2 rounded text-[13px] bg-raised text-ink-3 border border-rule">
+              Thinking&hellip;
             </div>
           </div>
         )}
 
         {error && (
           <div className="flex justify-start">
-            <div className="max-w-xs px-3 py-2 rounded text-sm bg-red-900 text-red-200">
+            <div
+              className="max-w-[85%] px-3 py-2 rounded text-[12.5px] border"
+              style={{ color: "#e08a76", borderColor: "#c4553d73", backgroundColor: "#c4553d1f" }}
+            >
               {error}
             </div>
           </div>
@@ -172,12 +177,12 @@ export default function TutorPanel({ node }: TutorPanelProps) {
       </div>
 
       {/* Input row */}
-      <div className="flex flex-col gap-2 px-4 py-3 border-t border-gray-800 flex-shrink-0">
+      <div className="flex flex-col gap-2 px-4 py-3 border-t border-rule shrink-0">
         {node && (
           <button
             onClick={handleQuiz}
             disabled={loading}
-            className="w-full text-xs px-2 py-1 rounded bg-blue-600 text-white hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="w-full label text-[10px] px-2 py-2 rounded bg-accent text-sunken hover:bg-accent-hi disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             Quiz me on this layer
           </button>
@@ -187,8 +192,8 @@ export default function TutorPanel({ node }: TutorPanelProps) {
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
           disabled={loading}
-          placeholder="Ask a question... (Shift+Enter for newline)"
-          className="w-full px-3 py-2 rounded bg-gray-800 text-white text-sm resize-none border border-gray-700 focus:border-blue-600 focus:outline-none disabled:opacity-50"
+          placeholder="Ask a question. Shift+Enter for a newline."
+          className="w-full px-3 py-2 rounded bg-raised text-ink text-[13px] resize-none border border-rule focus:border-accent focus:outline-none disabled:opacity-50 placeholder:text-ink-3"
           rows={2}
         />
       </div>
