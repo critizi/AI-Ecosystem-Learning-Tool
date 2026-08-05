@@ -8,11 +8,31 @@ import TutorPanel from "./components/TutorPanel";
 
 type ViewMode = "overview" | "graph";
 
+// The tutor reaches Anthropic through the Vite dev-server proxy, which injects
+// the API key server-side. That proxy does not exist in a static build, and a
+// public site has nowhere safe to hold a key, so the tutor is dev-only.
+const tutorAvailable = import.meta.env.DEV;
+
 export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>("overview");
   const [tutorOpen, setTutorOpen] = useState(false);
   const selectedNode = selectedId ? nodeById.get(selectedId) : null;
+
+  const tutorToggle = tutorAvailable ? (
+    <button
+      onClick={() => setTutorOpen(!tutorOpen)}
+      className={`text-sm font-medium px-3 py-1 rounded transition-colors ${
+        tutorOpen
+          ? "bg-blue-600 text-white"
+          : "text-gray-400 hover:text-gray-200"
+      }`}
+    >
+      Tutor
+    </button>
+  ) : (
+    <span />
+  );
 
   return (
     <div className="flex h-screen bg-gray-950 text-gray-100">
@@ -34,16 +54,7 @@ export default function App() {
                   ? "← Back to overview"
                   : "← Back to graph"}
               </button>
-              <button
-                onClick={() => setTutorOpen(!tutorOpen)}
-                className={`text-sm font-medium px-3 py-1 rounded transition-colors ${
-                  tutorOpen
-                    ? "bg-blue-600 text-white"
-                    : "text-gray-400 hover:text-gray-200"
-                }`}
-              >
-                Tutor
-              </button>
+              {tutorToggle}
             </div>
             <div className="flex-1 overflow-y-auto">
               <NodeDetail node={selectedNode} onSelect={setSelectedId} />
@@ -74,16 +85,7 @@ export default function App() {
                   Graph
                 </button>
               </div>
-              <button
-                onClick={() => setTutorOpen(!tutorOpen)}
-                className={`text-sm font-medium px-3 py-1 rounded transition-colors ${
-                  tutorOpen
-                    ? "bg-blue-600 text-white"
-                    : "text-gray-400 hover:text-gray-200"
-                }`}
-              >
-                Tutor
-              </button>
+              {tutorToggle}
             </div>
             <div className="flex-1 overflow-hidden">
               {viewMode === "overview" ? (
@@ -97,7 +99,7 @@ export default function App() {
       </div>
 
       {/* Tutor panel */}
-      {tutorOpen && (
+      {tutorAvailable && tutorOpen && (
         <div className="w-96 border-l border-gray-800 flex flex-col overflow-hidden">
           <TutorPanel node={selectedNode ?? null} />
         </div>
