@@ -39,7 +39,7 @@ Each layer's customer is generally the layer above it.
 Requires [Node.js](https://nodejs.org/) 20 or later.
 
 ```bash
-git clone https://github.com/<your-username>/AI-Ecosystem-Learning-Tool.git
+git clone https://github.com/critizi/AI-Ecosystem-Learning-Tool.git
 cd AI-Ecosystem-Learning-Tool
 npm install
 npm run dev
